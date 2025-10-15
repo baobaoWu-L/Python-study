@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大模型应用开发</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+        }
+        img {
+            width: 100%;
+            display: block;
+            /* 防止图片之间有间隙 */
+            margin: 0;
+            padding: 0;
+        }
+        .bg1-container {
+            position: relative;
+        }
+        .float-banner {
+            position: absolute;
+            width: auto;  /* 使用原始尺寸 */
+            left: 50%;
+            transform: translateX(-50%);  /* 水平居中 */
+            bottom: -10px;  /* 从20px改为50px，向上移动30像素 */
+            z-index: 1;  /* 确保在其他图片上方 */
+        }
+        .icons-container {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 15px;  /* 调整到资源包图片上方的位置 */
+            z-index: 2;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;  /* 减小间距使每行能放下3个 */
+            width: 900px;  /* 调整容器宽度 */
+            justify-content: center;
+        }
+        .icon-item {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            width: 220px;  /* 调整为更窄的宽度，确保每行能放3个 */
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(5px);
+            border-radius: 10px;
+            padding: 8px 12px;  /* 稍微减小内边距 */
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .icon-item img {
+            width: auto;
+            height: 35px;  /* 稍微调小图标 */
+            margin-right: 10px;
+        }
+        .icon-text {
+            color: #333;
+            font-size: 13px;  /* 稍微调小字体 */
+            flex: 1;
+        }
+        .bg2-container {
+            position: relative;  /* 设置为相对定位 */
+        }
+        .content-container {
+            position: absolute;
+            top: 18%;  /* 改为固定距离顶部150px */
+            left: 50%;
+            transform: translateX(-50%);  /* 只保留水平居中的转换 */
+            width: 1100px;
+            display: flex;
+            justify-content: space-between;
+            padding: 40px 60px;
+            gap: 60px;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1;
+        }
+
+        /* 左侧标题列表样式 */
+        .titles-container {
+            width: 500px;  /* 固定左侧宽度 */
+            color: #fff;
+        }
+
+        .title-item {
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .title-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(0, 37, 99, 0.8);  /* 深蓝色背景 */
+            border-radius: 8px;
+            border-left: 4px solid #2bdfdf;  /* 添加左边框突出效果 */
+        }
+
+        .title-number {
+            font-size: 24px;
+            color: #2bdfdf;
+            font-weight: bold;
+        }
+
+        .title-text {
+            font-size: 18px;
+            flex: 1;
+        }
+
+        .title-content {
+            padding: 15px;
+            display: none;
+            color: #ccc;
+            line-height: 1.6;
+            background: rgba(0, 37, 99, 0.6);  /* 内容区域也使用相同色系但透明度更低 */
+            margin-top: 2px;  /* 添加一点间距 */
+            border-radius: 4px;
+        }
+
+        .title-item.active .title-content {
+            display: block;
+        }
+
+        .title-item.active .title-header {
+            background: rgba(0, 37, 99, 0.95);  /* 激活时稍微加深 */
+        }
+
+        /* 右侧轮播图样式 */
+        .carousel-container {
+            width: 400px;  /* 保持原有宽度 */
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.1);  /* 添加背景色 */
+        }
+
+        .carousel-slides {
+            display: flex;
+            transition: transform 0.5s ease;
+            height: 100%;  /* 确保高度填充 */
+        }
+
+        .carousel-slide {
+            flex-shrink: 0;
+            width: 100%;
+            height: 100%;  /* 确保高度填充 */
+            display: flex;  /* 使用 flex 布局 */
+            align-items: center;  /* 垂直居中 */
+            justify-content: center;  /* 水平居中 */
+        }
+
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;  /* 保持图片比例，确保完整显示 */
+            max-height: 500px;  /* 限制最大高度 */
+            background: #fff;  /* 添加白色背景 */
+            image-rendering: optimizeQuality;
+            object-fit: contain;
+        }
+
+        .carousel-buttons {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 2;  /* 确保按钮在图片上层 */
+        }
+
+        .carousel-button {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            border: none;
+            padding: 0;
+            transition: background-color 0.3s ease;  /* 添加过渡效果 */
+        }
+
+        .carousel-button.active {
+            background: #2bdfdf;
+            transform: scale(1.2);  /* 激活状态稍微放大 */
+        }
+
+        /* 轮播图组样式 */
+        .carousel-group {
+            display: none;
+        }
+
+        .carousel-group.active {
+            display: block;
+        }
+
+        .personas-container {
+            position: absolute;
+            bottom: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px;
+            z-index: 1;
+        }
+
+        .persona-item {
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .persona-item.active {
+            transform: translateY(-10px);  /* 点击后上移10px */
+        }
+
+        .persona-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .persona-item.active:hover {
+            transform: translateY(-10px);  /* 确保激活状态下悬停不会改变位置 */
+        }
+
+        .persona-item img {
+            width: 100%;  /* 调整图片大小 */
+            height: 100%;
+            display: block;
+        }
+
+        /* 隐藏明细图片，点击时显示 */
+        .persona-item .detail-img {
+            display: none;
+        }
+
+        .persona-item .normal-img {
+            display: block;
+        }
+
+        .persona-item.active .detail-img {
+            display: block;
+        }
+
+        .persona-item.active .normal-img {
+            display: none;
+        }
+
+        /* 课程内容区域样式 */
+        .course-container {
+            position: absolute;  /* 改为绝对定位 */
+            top: 40px;  /* 距离顶部的距离 */
+            left: 0;
+            right: 0;
+            z-index: 1;  /* 确保在图片上方 */
+            /* background: rgba(0, 37, 99, 0.8); */
+            padding: 40px 0;
+        }
+
+        .course-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 5px;  /* 改为5px的间距 */
+            margin-bottom: 30px;
+            padding: 0 20px;
+        }
+
+        .course-tab {
+            background: #002563;
+            color: #fff;
+            padding: 12px 30px;
+            cursor: pointer;
+            border: none;
+            font-size: 14px;
+            position: relative;
+            transform: skew(-30deg);
+            margin: 0;  /* 移除margin，使用gap来控制间距 */
+            border: 1px solid rgba(43, 223, 223, 0.3);
+            z-index: 1;
+        }
+
+        .course-tab:hover {
+            background: rgba(43, 223, 223, 0.3);
+        }
+
+        .course-tab.active {
+            background: #2bdfdf;  /* 激活时的绿色 */
+            color: #002563;  /* 深蓝色文字 */
+            z-index: 2;  /* 确保激活的tab在最上层 */
+        }
+
+        .course-tab span {
+            display: block;
+            transform: skew(30deg);  /* 反向倾斜，使文字保持正常 */
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .course-content {
+            width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+            background: rgba(0, 37, 99, 0.6);
+            border-radius: 10px;
+            color: #fff;
+            display: none;
+        }
+
+        .course-content.active {
+            display: block;
+        }
+
+        .course-content ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .course-content li {
+            position: relative;
+            padding-left: 20px;
+            margin-bottom: 15px;
+            line-height: 1.6;
+            color: #ccc;
+        }
+
+        .course-content li::before {
+            content: "•";
+            color: #2bdfdf;
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+
+        .bg8-container {
+            position: relative;  /* 设置为相对定位 */
+        }
+
+        .bg10-container {
+            position: relative;
+        }
+
+        .teachers-container {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px;  /* 改为与 personas-container 相同的间距 */
+            z-index: 1;
+            align-items: flex-end;
+        }
+
+        .teacher-item {
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .teacher-item img {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .teacher-item .detail-img {
+            display: none;
+        }
+
+        .teacher-item .normal-img {
+            display: block;
+        }
+
+        .teacher-item.active .detail-img {
+            display: block;
+        }
+
+        .teacher-item.active .normal-img {
+            display: none;
+        }
+
+        .teacher-item.active {
+            transform: translateY(-10px);  /* 点击后上移10px */
+        }
+
+        .teacher-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .teacher-item.active:hover {
+            transform: translateY(-10px);  /* 确保激活状态下悬停不会改变位置 */
+        }
+
+        .projects-container {
+            position: absolute;
+            top: 150px;  /* 从100px改为150px */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1200px;
+            z-index: 1;
+        }
+
+        .project-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 0;  /* 移除间距 */
+            margin-bottom: 30px;
+        }
+
+        .project-tab {
+            padding: 10px 39px;
+            background: rgba(0, 37, 99, 0.8);
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            position: relative;
+            border-right: 1px solid rgba(43, 223, 223, 0.2);  /* 添加分隔线 */
+        }
+
+        .project-tab:first-child {
+            border-radius: 4px 0 0 4px;
+        }
+
+        .project-tab:last-child {
+            border-radius: 0 4px 4px 0;
+            border-right: none;
+        }
+
+        .project-tab:hover {
+            background: rgba(43, 223, 223, 0.3);
+        }
+
+        .project-tab.active {
+            background: #2bdfdf;
+            color: #002563;
+        }
+
+        .project-content {
+            display: none;
+            background: rgba(0, 37, 99, 0.8);
+            padding: 40px;
+            border-radius: 10px;
+        }
+
+        .project-content.active {
+            display: grid;  /* 恢复网格布局 */
+            grid-template-columns: repeat(2, 1fr);  /* 两列布局 */
+            gap: 30px;  /* 网格间距 */
+        }
+
+        .project-section {
+            color: #fff;
+        }
+
+        .project-section-title {
+            font-size: 18px;
+            color: #2bdfdf;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .project-section-title::before {
+            content: '+';
+            color: #2bdfdf;
+        }
+
+        .project-section-content {
+            color: #ccc;
+            line-height: 1.6;
+        }
+
+        .project-section.video-section video {
+            width: 100%;
+            border-radius: 4px;
+        }
+
+        .project-section.image-section img {
+            width: 100%;
+            border-radius: 4px;
+        }
+
+        .bg11-container {
+            position: relative;
+        }
+
+        /* bg9-wrapper样式 */
+        .bg9-wrapper {
+            position: relative;
+            display: block;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            line-height: 0; /* 消除可能的行高导致的间隙 */
+        }
+
+        /* 图片网格容器样式 */
+        .image-grid-container {
+            position: absolute;
+            top: calc(65%); /* 向下移动15px */
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            width: 100%;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); /* 5列 */
+            grid-template-rows: repeat(2, auto); /* 2行 */
+            gap: 15px;
+            width: 1000px; /* 设置合适的宽度 */
+            margin: 0 auto; /* 水平居中 */
+            padding: 20px;
+        }
+
+        .grid-item {
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .grid-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .grid-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* 保持图片比例并填充容器 */
+            display: block;
+        }
+
+        /* 添加链接样式 */
+        .grid-item a {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg1-container">
+        <div class="icons-container">
+            <a href="#" class="icon-item">
+                <img src="images/tb1.png" alt="图标1">
+                <span class="icon-text">Python相关安装部署手册</span>
+            </a>
+            <a href="#" class="icon-item">
+                <img src="images/tb2.png" alt="图标2">
+                <span class="icon-text">Prompt资源包</span>
+            </a>
+            <a href="#" class="icon-item">
+                <img src="images/tb3.png" alt="图标3">
+                <span class="icon-text">AI模型学习地图</span>
+            </a>
+            <a href="#" class="icon-item">
+                <img src="images/tb4.png" alt="图标4">
+                <span class="icon-text">AI大模型相关安装使用手册</span>
+            </a>
+            <a href="#" class="icon-item">
+                <img src="images/tb5.png" alt="图标5">
+                <span class="icon-text">Agent案例体验包</span>
+            </a>
+            <a href="#" class="icon-item">
+                <img src="images/tb6.png" alt="图标6">
+                <span class="icon-text">大模型面试资源</span>
+            </a>
+        </div>
+        <img class="float-banner" src="images/资源包.png" alt="悬浮横幅">
+        <img src="images/bg1.png" alt="背景图1">
+    </div>
+    
+    <div class="bg2-container">
+        <div class="content-container">
+            <!-- 左侧标题列表 -->
+            <div class="titles-container">
+                <div class="title-item active">
+                    <div class="title-header">
+                        <span class="title-number">01</span>
+                        <span class="title-text">AI火热出圈 产业规模不断提升</span>
+                        <span class="title-arrow">▼</span>
+                    </div>
+                    <div class="title-content">
+                        当前AI大模型正以迅雷不及掩耳之势，改变着我们的世界。重塑着行业的面貌。从自动驾驶汽车到个性化医疗，从智能客服到精准营销，AI大模型的应用无处不在，它们正在成为我们日常生活和工作中不可或缺的一部分。
+                    </div>
+                </div>
+                <div class="title-item">
+                    <div class="title-header">
+                        <span class="title-number">02</span>
+                        <span class="title-text">薪资高，方向多，入行绝佳时机！</span>
+                        <span class="title-arrow">▼</span>
+                    </div>
+                    <div class="title-content">
+                        无论是专注于优化提示词以提升AI生成内容的质量，还是开发智能Agent来实现智动化任务，亦或是通过模型应用开发赋能传统业务场景、模型微调来适配特定业务场景，都有大量岗位虚位以待。
+                    </div>
+                </div>
+                <div class="title-item">
+                    <div class="title-header">
+                        <span class="title-number">03</span>
+                        <span class="title-text">刚业，提效，竞争力，拥有更多可能性</span>
+                        <span class="title-arrow">▼</span>
+                    </div>
+                    <div class="title-content">
+                        学习AI大模型，那可真是太值了！不仅能帮你轻松开启副业，搞点额外收入，还能让你在工作里效率飞起，告别没完没了的加班。而且，有了这门技术，升职加薪就像按了快进键，简历上多了一项硬核技能，走到哪儿都抢手。总之，这就是让你在职场上一路开挂的"神器"，未来想怎么发展，全看你自己怎么选啦！
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧轮播图 -->
+            <div class="carousel-container">
+                <!-- 第一组轮播图 - 对应第一个标题 -->
+                <div class="carousel-group active">
+                    <div class="carousel-slides">
+                        <div class="carousel-slide">
+                            <img src="images/出圈-1.png" alt="增长趋势图1">
+                        </div>
+                        <div class="carousel-slide">
+                            <img src="images/出圈-2.png" alt="增长趋势图2">
+                        </div>
+                    </div>
+                    <div class="carousel-buttons">
+                        <button class="carousel-button active"></button>
+                        <button class="carousel-button"></button>
+                    </div>
+                </div>
+                
+                <!-- 第二组轮播图 - 对应第二个标题 -->
+                <div class="carousel-group">
+                    <div class="carousel-slides">
+                        <div class="carousel-slide">
+                            <img src="images/高薪1.png" alt="高薪趋势图1">
+                        </div>
+                        <div class="carousel-slide">
+                            <img src="images/高薪2.png" alt="高薪趋势图2">
+                        </div>
+                        <div class="carousel-slide">
+                            <img src="images/高薪3.png" alt="高薪趋势图3">
+                        </div>
+                        <div class="carousel-slide">
+                            <img src="images/高薪4.png" alt="高薪趋势图4">
+                        </div>
+                    </div>
+                    <div class="carousel-buttons">
+                        <button class="carousel-button active"></button>
+                        <button class="carousel-button"></button>
+                        <button class="carousel-button"></button>
+                        <button class="carousel-button"></button>
+                    </div>
+                </div>
+                
+                <!-- 第三组轮播图 - 对应第三个标题 -->
+                <div class="carousel-group">
+                    <div class="carousel-slides">
+                        <div class="carousel-slide">
+                            <img src="images/场景1.png" alt="场景图1">
+                        </div>
+                    </div>
+                    <div class="carousel-buttons">
+                        <button class="carousel-button active"></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="personas-container">
+            <div class="persona-item">
+                <img src="images/程序员.png" alt="程序员" class="normal-img">
+                <img src="images/程序员明细.png" alt="程序员明细" class="detail-img">
+            </div>
+            <div class="persona-item">
+                <img src="images/大学生.png" alt="大学生" class="normal-img">
+                <img src="images/大学生明细.png" alt="大学生明细" class="detail-img">
+            </div>
+            <div class="persona-item">
+                <img src="images/职业转行.png" alt="职业转行" class="normal-img">
+                <img src="images/职业转行明细.png" alt="职业转行明细" class="detail-img">
+            </div>
+            <div class="persona-item">
+                <img src="images/AI狂热者.png" alt="AI狂热者" class="normal-img">
+                <img src="images/AI狂热者明细.png" alt="AI狂热者明细" class="detail-img">
+            </div>
+        </div>
+
+        <img src="images/bg2.png" alt="bg2.png">
+    </div>
+
+    <img src="images/bg4.png" alt="bg4.png">
+    <img src="images/bg5.png" alt="bg5.png">
+    <img src="images/bg7.png" alt="bg7.png">
+    
+    <div class="bg8-container">
+        <div class="course-container">
+            <div class="course-tabs">
+                <button class="course-tab active">
+                    <span>第一阶段<br>AI基本功</span>
+                </button>
+                <button class="course-tab">
+                    <span>第二阶段<br>大模型基础</span>
+                </button>
+                <button class="course-tab">
+                    <span>第三阶段<br>核心体系RAG实战</span>
+                </button>
+                <button class="course-tab">
+                    <span>第四阶段<br>最火应用Agent开发</span>
+                </button>
+                <button class="course-tab">
+                    <span>第五阶段<br>主流框架LangChain</span>
+                </button>
+                <button class="course-tab">
+                    <span>第六阶段<br>大模型微调</span>
+                </button>
+                <button class="course-tab">
+                    <span>第七阶段<br>智谱证书</span>
+                </button>
+                <button class="course-tab">
+                    <span>第八阶段<br>AI项目实战</span>
+                </button>
+            </div>
+
+            <div class="course-content active">
+                <ul>
+                    <li>初识大模型与Python</li>
+                    <li>Python基础语法、Python流程控制语句</li>
+                    <li>Python基本数据类型、Python函数与模块</li>
+                    <li>提示词基础</li>
+                    <li>提示词多媒体应用</li>
+                    <li>提示词编程应用</li>
+                    <li>提示词企业项目实战</li>
+                    <li>提示词前沿探索</li>
+                    <li>Agent基础</li>
+                    <li>Coze平台实战</li>
+                    <li>Dify平台实战</li>
+                    <li>FastGPT平台</li>
+                    <li>各平台总结及进阶方向</li>
+                </ul>
+            </div>
+
+            <div class="course-content">
+                <ul>
+                    <li>大模型介绍、API调用</li>
+                    <li>开源模型部署、Ollama</li>
+                    <li>提示词介绍、提示词技巧</li>
+                    <li>DeepSeek R1本地化部署实战</li>
+                </ul>
+            </div>
+
+            <div class="course-content">
+                <ul>
+                    <li>RAG介绍及核心理论</li>
+                    <li>文档解析与拆分及分割策略优化</li>
+                    <li>Embedding模型原理及实战</li>
+                    <li>Chroma向量数据库完全解析</li>
+                    <li>阶段小结及共性问题解答</li>
+                    <li>项目实战：基于GLM4的智能学习助教</li>
+                    <li>RAG之召回与重排序</li>
+                    <li>项目实战：高考政策通智能问答</li>
+                    <li>阶段小结及共性问题解答</li>
+                    <li>项目实战：小说解析器之图数据库Neo4j</li>
+                    <li>项目实战：小说解析器实现</li>
+                    <li>基于DeepSeek+RAG FLow 实现个人知识库</li>
+                    <li>RAG FLow 框架源码讲解</li>
+                </ul>
+            </div>
+
+            <div class="course-content">
+                <ul>
+                    <li>Agent基础入门：解密智能体的核心原理</li>
+                    <li>项目实战：搭建药物问答机器人（Coze）</li>
+                    <li>项目实战：基于DeepSeek打造超级Agent（AutoGen）</li>
+                    <li>Agent小结及共性问题解答</li>
+                </ul>
+            </div>
+
+            <div class="course-content">
+                <ul>
+                    <li>LangChain核心概念及快速上手</li>
+                    <li>LangChain高级进阶实战</li>
+                    <li>Function Calling的介绍和使用</li>
+                    <li>项目实战：实时天气查询助手（Function Calling）</li>
+                    <li>项目实战：数据分析自动可视化(Tools)</li>
+                    <li>项目实战：基于chatGPT的医聊精灵</li>
+                    <li>LangSmith</li>
+                    <li>LangGraph</li>
+                    <li>项目实战：基于LangGraph的智能体</li>
+                </ul>
+            </div>
+
+            <div class="course-content">
+                <ul>
+                    <li>大模型微调极速入门</li>
+                    <li>Embedding模型微调原理及实战</li>
+                    <li>整体课程总结</li>
+                    <li>答疑及提升扩展延伸</li>
+                </ul>
+            </div>
+
+            <div class="course-content">
+                <ul>
+                    <li>大模型产品构建与编排工具（智谱技术专家）</li>
+                    <li>GLM 专属大模型微调（智谱技术专家）</li>
+                    <li>考试冲刺辅导</li>
+                    <li>知识复习</li>
+                    <li>考试认证</li>
+                </ul>
+            </div>
+
+            <div class="course-content">
+                <ul>
+                    <li>AI魔力笔记</li>
+                    <li>DeepSeek玄学碰撞！大模型×B站弹幕实时批八字实战</li>
+                    <li>AI PPT极速革命！DeepSeek实战创作指南</li>
+                </ul>
+            </div>
+        </div>
+        <img src="images/bg8.jpg" alt="bg8.jpg">
+    </div>
+
+    <!-- 创建一个新的容器包裹bg9.jpg和图片网格 -->
+    <div class="bg9-wrapper">
+        <img src="images/bg9.jpg" alt="bg9.jpg">
+
+        <!-- 图片网格容器 -->
+        <div class="image-grid-container">
+            <div class="image-grid">
+                <div class="grid-item">
+                    <img src="images/飞人.png" alt="飞人">
+                </div>
+                <div class="grid-item">
+                    <a href="https://flmxw.xetlk.com/s/42uOqr">
+                        <img src="images/rm1.jpg" alt="rm1">
+                    </a>
+                </div>
+                <div class="grid-item">
+                    <a href="https://flmxw.xetlk.com/s/1WPcW4">
+                        <img src="images/rm2.jpg" alt="rm2">
+                    </a>
+                </div>
+                <div class="grid-item">
+                    <a href="https://flmxw.xetlk.com/s/3kFr5W">
+                        <img src="images/rm3.jpg" alt="rm3">
+                    </a>
+                </div>
+                <div class="grid-item">
+                    <a href="https://flmxw.xetlk.com/s/21dhMC">
+                        <img src="images/rm4.jpg" alt="rm4">
+                    </a>
+                </div>
+                <div class="grid-item">
+                    <a href="https://flmxw.xetlk.com/s/3kGR1Q">
+                        <img src="images/rm5.png" alt="rm5">
+                    </a>
+                </div>
+                <div class="grid-item">
+                    <a href="https://flmxw.xetlk.com/s/1nuk9C">
+                        <img src="images/rm6.jpg" alt="rm6">
+                    </a>
+                </div>
+                <div class="grid-item">
+                    <a href="https://flmxw.xetlk.com/s/41AdVn">
+                        <img src="images/rm7.jpg" alt="rm7">
+                    </a>
+                </div>
+                <div class="grid-item">
+                    <a href="https://flmxw.xetlk.com/s/1fxZ17">
+                        <img src="images/rm8.jpg" alt="rm8">
+                    </a>
+                </div>
+                <div class="grid-item">
+                    <a href="https://flmxw.xetlk.com/s/3phvTz">
+                        <img src="images/rm9.jpg" alt="rm9">
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg10-container">
+        <div class="teachers-container">
+            <div class="teacher-item">
+                <img src="images/Jessie.png" alt="Jessie" class="normal-img">
+                <img src="images/Jessie明细.png" alt="Jessie明细" class="detail-img">
+            </div>
+            <div class="teacher-item">
+                <img src="images/Leo.png" alt="Leo" class="normal-img">
+                <img src="images/Leo明细.png" alt="Leo明细" class="detail-img">
+            </div>
+            <div class="teacher-item">
+                <img src="images/王小鱼.png" alt="王小鱼" class="normal-img">
+                <img src="images/王小鱼明细.png" alt="王小鱼明细" class="detail-img">
+            </div>
+            <div class="teacher-item">
+                <img src="images/柴思远.png" alt="柴思远" class="normal-img">
+                <img src="images/柴思远明细.png" alt="柴思远明细" class="detail-img">
+            </div>
+            <div class="teacher-item">
+                <img src="images/王仿.png" alt="王仿" class="normal-img">
+                <img src="images/王仿明细.png" alt="王仿明细" class="detail-img">
+            </div>
+        </div>
+        <img src="images/bg10.jpg" alt="bg10.jpg">
+    </div>
+
+    <div class="bg11-container">
+        <div class="projects-container">
+            <div class="project-tabs">
+                <button class="project-tab active">AI PPT极速革命</button>
+                <button class="project-tab">赛博算命师</button>
+                <button class="project-tab">AI魔力笔记</button>
+                <button class="project-tab">小红书爆款笔记</button>
+                <button class="project-tab">医聊精灵</button>
+                <button class="project-tab">药物问答机器人</button>
+                <button class="project-tab">小说阅读器</button>
+            </div>
+
+            <div class="project-content active">
+                <div class="project-section">
+                    <div class="project-section-title">介绍</div>
+                    <div class="project-section-content">
+                        PPT开发模板千篇一律，创意灵感枯竭？担心商业机密外泄，不敢用在线工具？手动排版3小时？使用AI大模型轻松解决！ 通过DeepSeek实战一键自动生成PPT，最后通过Docker-键部署，AI3分钟，掀起PPT开发极速革命！
+                    </div>
+                </div>
+
+                <div class="project-section">
+                    <div class="project-section-title">特点</div>
+                    <div class="project-section-content">
+                        <ul>
+                            <li>魔法开局:5分钟Docker闪电战部署AI 工作站</li>
+                            <li>AI脑暴时刻:用DeepSeek生成惊艳大纲的打开方式</li>
+                            <li>黑科技演示:输入关键词→自动排版</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="project-section video-section">
+                    <div class="project-section-title">预览</div>
+                 
+                        <img src="images/xm-8-1.png" >
+        
+                </div>
+
+                <div class="project-section image-section">
+                    <div class="project-section-title">效果展示</div>
+                    <img src="images/xm-8-2.png" alt="聊天机器人效果展示">
+                </div>
+            </div>
+            <div class="project-content">
+                <div class="project-section">
+                    <div class="project-section-title">介绍</div>
+                    <div class="project-section-content">
+                        使用AI工具辅助B站直播互动,通过DeepSeek解析弹幕信息，实时响应算命批八字。通过AI能力提升直播体验，提高B站直播留存率。
+                    </div>
+                </div>
+
+                <div class="project-section">
+                    <div class="project-section-title">特点</div>
+                    <div class="project-section-content">
+                        <ul>
+                            <li>实时互动系统架构:意图识别x服务响应xWebsocket实时通信</li>
+                            <li>精准捕获技术:正则表达式匹配时间格式弹幕</li>
+                            <li>高并发实战:B站弹幕监听服务架构设计与性能优化</li>
+                            <li>玩法扩展公式:弹幕抽奖/实时答题/表情包对战开发模版</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="project-section video-section">
+                    <div class="project-section-title">预览</div>
+                 
+                        <img src="images/xm-7-1.png" >
+        
+                </div>
+
+                <div class="project-section image-section">
+                    <div class="project-section-title">效果展示</div>
+                    <img src="images/xm-7-2.png" alt="聊天机器人效果展示">
+                </div>
+            </div>
+            <div class="project-content">
+                <div class="project-section">
+                    <div class="project-section-title">介绍</div>
+                    <div class="project-section-content">
+                        AI魔力笔记，一款支持自部署的本地化笔记软件，完美融合了Markdown语法的实时渲染与强大的AI大模型功能。不仅能让你随时随地掌控自己的笔记数据，还能通过AI实现主题续写、内容扩写和智能翻译，让写作和知识整理变得轻松又高效。
+                    </div>
+                </div>
+
+                <div class="project-section">
+                    <div class="project-section-title">特点</div>
+                    <div class="project-section-content">
+                        <ul>
+                            <li>支持自部署，隐私数据在自己手中</li>
+                            <li>Markdown实时渲染，所见即所得</li>
+                            <li>接入多个大模型，模型选择随心使用</li>
+                            <li>流式输出，实时反馈，极致书写体验</li>
+                            <li>续写、扩写以及语言翻译功能丰富</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="project-section video-section">
+                    <div class="project-section-title">预览</div>
+                 
+                        <img src="images/xm-1-1.png" >
+        
+                </div>
+
+                <div class="project-section image-section">
+                    <div class="project-section-title">效果展示</div>
+                    <img src="images/xm-1-2.png" alt="聊天机器人效果展示">
+                </div>
+            </div>
+
+            <div class="project-content">
+                <div class="project-section">
+                    <div class="project-section-title">介绍</div>
+                    <div class="project-section-content">
+                        无需技术基础，轻松掌握自动社交媒体创作，通过提示词自动生成小红书爆款笔记，与粉丝建立互动，提升影响力。无论是微博、抖音还是小红书，AI都能助你一臂之力。通过AI生成的Midjourney提示词，可以轻松跨越语言和创作门槛，充分发挥AI绘画平台的强大功能。                    </p>
+                    </div>
+                </div>
+
+                <div class="project-section">
+                    <div class="project-section-title">特点</div>
+                    <div class="project-section-content">
+                        <ul>
+                            <li>提高内容创作效率，轻松打造爆款笔记。</li>
+                            <li>适用于多种场景，如小红书运营、品牌推广、副业赚钱等。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="project-section video-section">
+                    <div class="project-section-title">预览</div>
+                    <img src="images/xm-2-1.png" alt="汽车销量预测效果展示">
+                </div>
+
+                <div class="project-section image-section">
+                    <div class="project-section-title">效果展示</div>
+                    <img src="images/xm-2-2.png" alt="汽车销量预测效果展示">
+                </div>
+            </div>
+
+            <div class="project-content">
+                <div class="project-section">
+                    <div class="project-section-title">介绍</div>
+                    <div class="project-section-content">
+                        医疗问题的智能解答专家！这个项目带来了一个基于ChatGPT的医聊精灵，它能深度挖掘本地的医学知识库，为你提供超准的医疗咨询服务。
+                    </div>
+                </div>
+
+                <div class="project-section">
+                    <div class="project-section-title">特点</div>
+                    <div class="project-section-content">
+                        <ul>
+                            <li>🎯 精准医疗解答</li>
+                            <li>🔎 实时知识更新</li>
+                            <li>🛡️ 安全可信赖</li>
+                            <li>🌟 用户友好界面</li>
+                            <li>👨‍👨‍👦 历史会话管理</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="project-section video-section">
+                    <div class="project-section-title">预览</div>
+                    <img src="images/xm-3-2.png" alt="汽车销量预测效果展示">
+                </div>
+
+                <div class="project-section image-section">
+                    <div class="project-section-title">效果展示</div>
+                    <img src="images/xm-3-2.png" alt="汽车销量预测效果展示">
+                </div>
+            </div>
+
+            <div class="project-content">
+                <div class="project-section">
+                    <div class="project-section-title">介绍</div>
+                    <div class="project-section-content">
+                        你的私人药物知识助手来了！这个项目打造了一个基于Coze平台的药物问答机器人，专门解答你对各种药物的疑问，从药效到副作用，给你最专业的指导。
+                    </div>
+                </div>
+
+                <div class="project-section">
+                    <div class="project-section-title">特点</div>
+                    <div class="project-section-content">
+                        <ul>
+                            <li>🚀 低代码开发平台</li>
+                            <li>🧬 知识库集成</li>
+                            <li>🤝 交互式体验</li>
+                            <li>🛠️ 个性化回复</li>
+                            <li>🔍 RAG技术应用</li>
+                            <li>📈 业务流程编排</li>
+                            <li>🧩 插件生态</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="project-section video-section">
+                    <div class="project-section-title">预览</div>
+                    <img src="images/xm-4-1.png" alt="汽车销量预测效果展示">
+                </div>
+
+                <div class="project-section image-section">
+                    <div class="project-section-title">效果展示</div>
+                    <img src="images/xm-4-2.png" alt="汽车销量预测效果展示">
+                </div>
+            </div>
+
+            <div class="project-content">
+                <div class="project-section">
+                    <div class="project-section-title">介绍</div>
+                    <div class="project-section-content">
+                        构建自己的GraphRAG应用——小说解析器，这个项目将带你进入知识的海洋，通过GraphRAG技术，我们将构建一个能够深入解析小说内容、提取关键信息网络为知识图谱，并与用户进行智能互动的小说解析器。
+                    </div>
+                </div>
+
+                <div class="project-section">
+                    <div class="project-section-title">特点</div>
+                    <div class="project-section-content">
+                        <ul>
+                            <li>📚 知识图谱构建</li>
+                            <li>🔍 深度内容解析</li>
+                            <li>💬 智能问答交互</li>
+                            <li>🚀 实时更新与迭代</li>
+                            <li>🎨 用户友好的交互</li>
+                            <li>🧩 多维度查询能力</li>
+                            <li>📈 扩展性与自定义</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="project-section video-section">
+                    <div class="project-section-title">预览</div>
+                    <img src="images/xm-5-1.png" alt="汽车销量预测效果展示">
+                </div>
+
+                <div class="project-section image-section">
+                    <div class="project-section-title">效果展示</div>
+                    <img src="images/xm-5-2.png" alt="汽车销量预测效果展示">
+                </div>
+            </div>
+        </div>
+        <img src="images/bg11.jpg" alt="bg11.jpg">
+    </div>
+
+    <script>
+        // 标题点击展开/收起效果，并联动轮播图
+        document.querySelectorAll('.title-item').forEach((item, index) => {
+            item.querySelector('.title-header').addEventListener('click', () => {
+                // 关闭其他已打开的项目
+                document.querySelectorAll('.title-item').forEach(otherItem => {
+                    if (otherItem !== item && otherItem.classList.contains('active')) {
+                        otherItem.classList.remove('active');
+                    }
+                });
+                
+                // 切换当前项目的状态
+                item.classList.toggle('active');
+
+                // 切换对应的轮播图组
+                document.querySelectorAll('.carousel-group').forEach((group, groupIndex) => {
+                    if (groupIndex === index && item.classList.contains('active')) {
+                        group.classList.add('active');
+                        // 重置当前组的轮播图到第一张
+                        const slides = group.querySelector('.carousel-slides');
+                        const buttons = group.querySelectorAll('.carousel-button');
+                        if (slides && buttons.length > 0) {
+                            slides.style.transform = 'translateX(0)';
+                            buttons.forEach((btn, i) => {
+                                btn.classList.toggle('active', i === 0);
+                            });
+                        }
+                    } else {
+                        group.classList.remove('active');
+                    }
+                });
+            });
+        });
+
+        // 轮播图功能
+        document.querySelectorAll('.carousel-group').forEach(group => {
+            const slides = group.querySelector('.carousel-slides');
+            const buttons = group.querySelectorAll('.carousel-button');
+            let currentSlide = 0;
+
+            function showSlide(index) {
+                slides.style.transform = `translateX(-${index * 100}%)`;
+                buttons.forEach((button, i) => {
+                    button.classList.toggle('active', i === index);
+                });
+                currentSlide = index;
+            }
+
+            buttons.forEach((button, index) => {
+                button.addEventListener('click', () => showSlide(index));
+            });
+
+            // 只有当轮播图组包含多张图片时才启用自动轮播
+            if (buttons.length > 1) {
+                setInterval(() => {
+                    if (group.classList.contains('active')) {
+                        currentSlide = (currentSlide + 1) % buttons.length;
+                        showSlide(currentSlide);
+                    }
+                }, 3000);
+            }
+        });
+
+        // 人物图片点击切换效果
+        document.querySelectorAll('.persona-item').forEach(item => {
+            item.addEventListener('click', () => {
+                // 如果当前项目已经是激活状态，就直接关闭它
+                if (item.classList.contains('active')) {
+                    item.classList.remove('active');
+                    return;
+                }
+                
+                // 关闭其他已打开的项目
+                document.querySelectorAll('.persona-item').forEach(otherItem => {
+                    if (otherItem !== item && otherItem.classList.contains('active')) {
+                        otherItem.classList.remove('active');
+                    }
+                });
+                
+                // 激活当前项目
+                item.classList.add('active');
+            });
+        });
+
+        // 课程 tab 切换效果
+        const courseTabs = document.querySelectorAll('.course-tab');
+        const courseContents = document.querySelectorAll('.course-content');
+
+        courseTabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => {
+                // 移除所有 active 类
+                courseTabs.forEach(t => t.classList.remove('active'));
+                courseContents.forEach(c => c.classList.remove('active'));
+                
+                // 添加当前 active 类
+                tab.classList.add('active');
+                courseContents[index].classList.add('active');
+            });
+        });
+
+        // 修改讲师图片点击切换效果
+        document.querySelectorAll('.teacher-item').forEach((item, index) => {
+            item.addEventListener('click', () => {
+                const allItems = document.querySelectorAll('.teacher-item');
+                
+                // 如果当前项目已经是激活状态，就关闭它
+                if (item.classList.contains('active')) {
+                    item.classList.remove('active');
+                    return;
+                }
+                
+                // 关闭其他已打开的项目
+                allItems.forEach(otherItem => {
+                    if (otherItem !== item) {
+                        otherItem.classList.remove('active');
+                    }
+                });
+                
+                // 激活当前项目
+                item.classList.add('active');
+            });
+        });
+
+        // 项目 tab 切换效果
+        const projectTabs = document.querySelectorAll('.project-tab');
+        const projectContents = document.querySelectorAll('.project-content');
+
+        projectTabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => {
+                projectTabs.forEach(t => t.classList.remove('active'));
+                projectContents.forEach(c => c.classList.remove('active'));
+                
+                tab.classList.add('active');
+                projectContents[index].classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html> 
